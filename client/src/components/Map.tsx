@@ -76,7 +76,7 @@
 
 /// <reference types="@types/google.maps" />
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePersistFn } from "@/hooks/usePersistFn";
 import { cn } from "@/lib/utils";
 
@@ -124,9 +124,21 @@ export function MapView({
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const init = usePersistFn(async () => {
+    if (!API_KEY) {
+      setError("Map API key not configured");
+      return;
+    }
+    
     await loadMapScript();
+    
+    if (!window.google) {
+      setError("Failed to load map");
+      return;
+    }
+    
     if (!mapContainer.current) {
       console.error("Map container not found");
       return;
@@ -148,6 +160,25 @@ export function MapView({
   useEffect(() => {
     init();
   }, [init]);
+
+  // Fallback UI when map fails to load
+  if (error) {
+    return (
+      <div className={cn("w-full h-[500px] flex items-center justify-center bg-muted", className)}>
+        <div className="text-center p-4">
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <a 
+            href="https://www.google.com/maps/search/1675+Pennington+Road,+Ewing,+NJ+08618"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            Open in Google Maps →
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={mapContainer} className={cn("w-full h-[500px]", className)} />
